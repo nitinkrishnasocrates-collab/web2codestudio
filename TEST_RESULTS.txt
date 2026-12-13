@@ -1,0 +1,70 @@
+
+> test
+> node test.mjs && node test-intel.mjs
+
+PASS captures all 53 pages (got 53)
+PASS home
+PASS click /about
+PASS click /projects/
+PASS click /projects/alpha
+PASS click /contact
+PASS back
+PASS forward
+PASS refresh nested route
+PASS every route loads with CSS and image, no failures
+PASS JS: dynamic chunk and JSON
+PASS missing page reported, not homepage
+PASS export files contain pages and assets
+PASS unlinked route found in bundle; source recovered
+all passed
+PASS css: colour normalisation (hex, rgb, hsl, names)
+PASS css: variables, breakpoints (em→px), keyframes, @font-face, malformed file does not crash
+PASS js: AST finds fetch/XHR/axios endpoints, listeners, imports; ignores strings in comments
+PASS tech: needs evidence; version from banner; weak signal alone is not reported
+PASS assets: classification by content-type and extension
+PASS security headers: missing CSP/HSTS lowers the score, version disclosure flagged
+PASS intel: all report files written and no module errors
+PASS html: forms, tables, headings, nav, JSON-LD extracted
+PASS css: palette, variable, breakpoint, keyframes, grid from the live crawl
+PASS js: load order keeps document order; inline script found; POST /api/save endpoint from AST
+PASS assets: dimensions, sizes, roles, duplicate detection
+PASS tech: detects what has evidence and nothing else
+PASS seo: missing alt, duplicate titles, h1 count, missing description, security headers
+all intel tests passed
+
+--- v5 live layer (run in a sandbox without network; crawl suites not re-run there) ---
+PASS categories by extension and MIME
+PASS source code is never served with an executable MIME
+PASS chunking never splits a UTF-8 character and reassembles exactly
+PASS events are ordered and a file reaches completed in order
+PASS duplicate events are dropped
+PASS a rebuilt ZIP is announced again (dedupe is per state, not forever)
+PASS a finished file is never moved backwards
+PASS font family arrives from @font-face even when the font was found first or later
+PASS image and svg dimensions are measured from bytes
+PASS failures and skips carry the reason
+PASS eviction triggers a snapshot instead of a gap
+PASS SSE: new client replays everything, in order, with ids
+PASS SSE: Last-Event-ID resumes without repeating events
+PASS SSE: live events reach a connected client as they are emitted, then the stream closes
+PASS SSE: a client that is too far behind receives a snapshot
+PASS content endpoint streams a large file in UTF-8-safe chunks that reassemble exactly
+PASS content endpoint: unknown or malformed ids are 404, no path tricks
+PASS raw endpoint: safe MIME, nosniff, sandbox CSP, Range for video
+PASS edits in the editor are what the inspector serves
+PASS safePath rejects traversal
+PASS ZIP: built, validated by read-back, matches sidebar; unsafe paths rejected
+PASS finalize: export and sidebar agree; failed stays failed; stray capture is marked superseded
+
+all live-layer tests passed
+PASS events apply in order, replays and duplicates are ignored
+PASS a missed event is detected as a gap
+PASS snapshot replaces the table and resets the sequence
+PASS older revision never overwrites newer content metadata
+PASS zip and summary events update state
+PASS summarize counts only files that were actually retrieved
+PASS rows group by category, filter, collapse and problems-only
+PASS virtual window renders only the visible slice of a huge tree
+PASS original/reconstructed counterpart
+20,000 files: apply+group in 71 ms
+all 9 state tests passed
