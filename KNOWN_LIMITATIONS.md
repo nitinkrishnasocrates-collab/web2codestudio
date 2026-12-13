@@ -4,7 +4,7 @@
 - Multi-domain projects are not implemented: inspect each authorised domain as its own run.
 - Nothing is clicked. Routes are found from links, pushState and literal path strings in bundles. Original source files are recovered only if the site publishes source maps.
 - Logins, POST APIs, WebSockets, streaming and server code cannot be reproduced.
-- Preview runs on 127.0.0.1 ports, so it works when the Studio runs on your own computer, not on a hosted deployment.
+- Interactive preview is proxied through same-origin `/api/jobs/:id/preview/:mode/*` routes, so it can load on hosted deployments. Captured routes/assets are served; backend APIs, login sessions, WebSockets and runtime-generated routes are not recreated.
 - robots.txt handling covers Disallow prefixes for `*` only. Only inspect sites you own or are authorised to inspect.
 - Limits: 20,000 pages, link depth 1,000, 10 MB per file. Per-run size and time budgets scale with the page limit (150 MB + 4 MB per page up to 4 GB; 20 min + 3 s per page up to 20 h). 20,000-page runs have not been tested here and will need several GB of RAM. Jobs are held in memory and lost on restart.
 

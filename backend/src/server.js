@@ -6,7 +6,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertPublicUrl } from './services/securityService.js';
 import { inspectSource } from './services/sourceInspector.js';
-import { startPreview } from './services/preview.js';
 import { inspectSite } from './services/browserInspector.js';
 import { LiveBus } from './services/live/liveBus.js';
 import { sse, content as liveContent, raw as liveRaw } from './services/live/http.js';
@@ -16,13 +15,15 @@ const app = express(), jobs = new Map(), sources = new Map();
 let inspecting = false;
 app.set('trust proxy', 1);
 const isText = p => /\.(html?|css|m?js|jsx|tsx?|vue|svelte|scss|json|map|md|svg|csv|xml|txt|bat)$/.test(p);
-const previewPorts = new Set();
-app.use('/api', (req, res, next) => previewPorts.has(req.headers.origin?.split(':')[2]) ? res.sendStatus(403) : next());
 async function previews(job, files) {
   const meta = JSON.parse(files['metadata/routes.json']);
-  job.servers = await Promise.all(['original', 'reconstructed'].map(m => startPreview(meta, f => files[f], m)));
-  job.servers.forEach(s => previewPorts.add(String(s.server.address().port)));
-  job.preview = { original: job.servers[0].url, reconstructed: job.servers[1].url, start: meta.start, routes: Object.keys(meta.routes) };
+  // Preview is served through this Express app, so it also works on Render.
+  job.preview = {
+    original: `/api/jobs/${job.id}/preview/original`,
+    reconstructed: `/api/jobs/${job.id}/preview/reconstructed`,
+    start: meta.start,
+    routes: Object.keys(meta.routes)
+  };
 }
 // Build + validate the full export once, right after extraction; edits invalidate it and the next download rebuilds it.
 async function makeZip(job) {
@@ -36,11 +37,10 @@ app.post('/api/inspect', rateLimit({ windowMs: 60000, limit: 6 }), express.json(
   try {
     const url = await assertPublicUrl(req.body.url);
     if (running >= 2) return res.status(429).json({ error: 'The server is busy. Try again in a minute.' });
-    const id = randomUUID(), bus = new LiveBus(), job = { state: 'running', done: 0, total: 1, current: url, bus };
+    const id = randomUUID(), bus = new LiveBus(), job = { id, state: 'running', done: 0, total: 1, current: url, bus };
     jobs.set(id, job);
     if (jobs.size > 5) {
       const [old, j] = jobs.entries().next().value;
-      j.servers?.forEach(s => { s.server.closeAllConnections(); s.server.close(); });
       j.bus?.close();
       jobs.delete(old);
     }
@@ -82,6 +82,58 @@ app.get('/api/jobs/:id/status', (req, res) => {
     return { ...info[p], missing: undefined, path: p, size: len, text: inline ? String(c) : null, lazy: isText(p) && !inline };
   }) });
 });
+
+// Same-origin website preview. Unlike the old 127.0.0.1 preview servers,
+// this route is reachable from Render and other hosted deployments.
+app.get('/api/jobs/:id/preview/:mode/*', (req, res) => {
+  const job = jobs.get(req.params.id);
+  const mode = req.params.mode;
+  if (!job?.files || !['original', 'reconstructed'].includes(mode)) return res.sendStatus(404);
+  let meta;
+  try { meta = JSON.parse(job.files['metadata/routes.json']); }
+  catch { return res.status(500).send('Preview route metadata is unavailable.'); }
+
+  const prefix = `/api/jobs/${req.params.id}/preview/${mode}`;
+  const tail = req.params[0] || '';
+  const key = '/' + tail.replace(/^\/+/, '') + (req.url.includes('?') ? '?' + req.url.split('?').slice(1).join('?') : '');
+  if (meta.redirects?.[key]) return res.redirect(302, prefix + meta.redirects[key]);
+
+  const page = meta.routes?.[key];
+  const hit = page || meta.assets?.[key] || meta.assets?.[key.split('?')[0]];
+  if (!hit) {
+    const [pathname, query] = key.split('?');
+    const altPath = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname + '/';
+    const alt = altPath + (query ? '?' + query : '');
+    if (meta.routes?.[alt]) return res.redirect(302, prefix + alt);
+    return res.status(404).type('html').send(`<!doctype html><h1>Page unavailable</h1><p>This route was not captured: ${pathname.replace(/[<>&"]/g, '')}</p>`);
+  }
+
+  const storedPath = (page ? mode + '/' : 'original/') + hit.file;
+  let body = job.files[storedPath];
+  if (body == null) return res.sendStatus(404);
+
+  if (/html|css/i.test(hit.type || '')) {
+    let content = String(body);
+    for (const [absolute, local] of (meta.external || [])) content = content.split(absolute).join(prefix + local);
+    for (const host of (meta.hosts || [])) {
+      const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      content = content.replace(new RegExp(`(?:https?:)?//${escaped}(?:/|(?=["'?#)\\s]))`, 'g'), prefix + '/');
+    }
+    // Rebase root-relative page and asset references into this job's preview namespace.
+    content = content.replace(/(\b(?:href|src|action|poster|data|xlink:href)\s*=\s*)(["'])\/(?!\/)/gi, `$1$2${prefix}/`);
+    content = content.replace(/url\(\s*(["']?)\/(?!\/)/gi, `url($1${prefix}/`);
+    content = content.replace(/\s(integrity|crossorigin)(=("[^"]*"|'[^']*'))?(?=[\s/>])/g, '');
+    if (mode === 'reconstructed') content = content.replace(/href=(["'])\/?#!?\//g, `href=$1${prefix}/__hash/`);
+    body = content;
+  }
+  res.set({
+    'Content-Security-Policy': "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self'; form-action 'self'",
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store'
+  });
+  res.type(hit.type || 'application/octet-stream').send(body);
+});
+
 app.get('/api/jobs/:id/text/*', (req, res) => {
   const files = jobs.get(req.params.id)?.files, p = req.params[0];
   if (!files || !Object.hasOwn(files, p) || !isText(p)) return res.sendStatus(404);

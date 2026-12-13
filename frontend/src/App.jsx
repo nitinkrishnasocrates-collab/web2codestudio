@@ -88,7 +88,7 @@ export default function App() {
     setEdits(x => ({ ...x, [path]: value }));
     await fetch(`/api/jobs/${job.id}/file`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, text: value }) });
   }
-  const src = job && job.preview[mode] + page;
+  const src = job && `${job.preview[mode]}${page}`;
   let stats = [];
   if (job) {
     const n = d => job.files.filter(f => TABS[d](f.path)).length;
@@ -186,7 +186,7 @@ export default function App() {
               </span>
             </div>
             <div className="p-4 min-h-[64vh] bg-black/30">
-              <iframe key={job.id + version + src} title="Preview" sandbox="allow-scripts allow-same-origin allow-forms" src={src} style={{ width, transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} className="h-[62vh] max-w-full bg-white rounded-xl mx-auto block shadow-2xl" />
+              <iframe key={job.id + version + src} title="Preview" sandbox="allow-scripts allow-forms allow-popups" src={src} style={{ width, transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} className="h-[62vh] max-w-full bg-white rounded-xl mx-auto block shadow-2xl" />
             </div>
           </section>
         </div>

@@ -37,6 +37,9 @@ After every crawl, open the **Intelligence reports** tab. Each section is backed
 
 Tests: `npm --prefix backend test` runs the crawl suite and the intelligence suite (needs Chromium; set `CHROMIUM_PATH` if Playwright's browser is elsewhere).
 
+## Hosted preview
+The interactive preview is served through the same Express origin at `/api/jobs/:id/preview/:mode/*`. It does not bind extra localhost ports, so the preview route is reachable on Render and other Docker hosts. Only captured pages and assets are available; original server APIs, authenticated sessions and WebSockets are not recreated.
+
 ## Live inspector (v5)
 While an inspection runs, a **right-side dock** shows every file the moment it is found, with no refresh. It is resizable (drag its left edge) and collapsible.
 - **Tree**: HTML, CSS, JavaScript, Images, Videos, SVG, Fonts, JSON, Other. Virtualised, so thousands of files stay responsive. Each row has a status dot (Discovered, Fetching, Extracting, Processing, Completed, Failed, Skipped) and a stage bar. Filter by name or URL, or show only active files or only problems.
