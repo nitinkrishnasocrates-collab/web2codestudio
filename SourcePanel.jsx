@@ -17,7 +17,7 @@ export default function SourcePanel() {
     setBusy(false);
   }
   return <section className="glass p-6 max-w-4xl mx-auto mt-10 text-left">
-    <h2 className="text-xl font-bold">Inspect your source code             😎 Trust  Me  ( THIS IS BUTTON ONLY )</h2>
+    <h2 className="text-xl font-bold">Inspect your source code</h2>
     <p className="text-sm text-slate-400 mt-1 mb-3">Upload a project ZIP you're allowed to inspect (up to 50 MB). It is read, not run.</p>
     <input type="file" accept=".zip" onChange={upload} disabled={busy} aria-label="Project ZIP" className="text-sm max-w-full" />
     {busy && <p role="status" className="mt-3">Inspecting…</p>}

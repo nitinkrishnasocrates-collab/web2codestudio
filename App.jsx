@@ -12,7 +12,7 @@ const TABS = {
 };
 const LANG = { html: 'html', css: 'css', js: 'javascript', json: 'json', md: 'markdown', svg: 'xml' };
 const EXAMPLES = ['https://example.com', 'https://news.ycombinator.com', 'https://react.dev'];
-const FEATS = [[Globe, 'Real browser', 'Playwright renders the page, scripts and all.        BE CAREFUL 😊 This also not a Button'], [Layers, 'Full extraction', 'HTML, CSS, JavaScript, fonts and images.       Not a Button'], [Archive, 'Edit and export', 'Tweak in Monaco, preview, download a ZIP.     ⚠️ No Button']];
+const FEATS = [[Globe, 'Real browser', 'Playwright renders the page, scripts and all.'], [Layers, 'Full extraction', 'HTML, CSS, JavaScript, fonts and images.'], [Archive, 'Edit and export', 'Tweak in Monaco, preview, download a ZIP.']];
 const VIEWS = [[Monitor, 'Desktop', '100%'], [Tablet, 'Tablet', 768], [Smartphone, 'Mobile', 390]];
 
 const Logo = ({ s = 36 }) => (
@@ -88,7 +88,8 @@ export default function App() {
     setEdits(x => ({ ...x, [path]: value }));
     await fetch(`/api/jobs/${job.id}/file`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, text: value }) });
   }
-  const src = job && job.preview[mode] + page;
+  const previewPath = page.startsWith('/') ? page : `/${page}`;
+  const src = job && `${job.preview[mode]}${previewPath}`;
   let stats = [];
   if (job) {
     const n = d => job.files.filter(f => TABS[d](f.path)).length;
@@ -101,7 +102,7 @@ export default function App() {
     <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
     <header className="flex items-center justify-between px-6 py-4 max-w-[1500px] mx-auto rise">
       <div className="flex items-center gap-3"><Logo /><span className="text-lg font-bold tracking-tight">Web2Code <span className="opacity-60 font-medium">Studio</span></span></div>
-      <span className="chip hidden sm:inline-flex"><i className="dot" /> Deep crawl Here --dont click ⚠️ this is not button </span>
+      <span className="chip hidden sm:inline-flex"><i className="dot" /> Deep crawl v2 · Live inspector</span>
     </header>
     <main className="px-6 pb-16 max-w-[1500px] mx-auto transition-[padding] duration-300" style={{ paddingRight: dock ? dock + 24 : undefined }}>
       <section className={`text-center ${job ? 'pt-2 pb-5' : 'pt-14 pb-8'}`}>
@@ -186,7 +187,7 @@ export default function App() {
               </span>
             </div>
             <div className="p-4 min-h-[64vh] bg-black/30">
-              <iframe key={job.id + version + src} title="Preview" sandbox="allow-scripts allow-same-origin allow-forms" src={src} style={{ width, transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} className="h-[62vh] max-w-full bg-white rounded-xl mx-auto block shadow-2xl" />
+              <iframe key={job.id + version + src} title="Preview" sandbox="allow-scripts allow-forms allow-popups" src={src} style={{ width, transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} className="h-[62vh] max-w-full bg-white rounded-xl mx-auto block shadow-2xl" />
             </div>
           </section>
         </div>
